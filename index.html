@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网络迷踪竞赛平台 - 最终终极版</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui, sans-serif;}
+body{background:#f2f5f7;padding:20px;}
+.container{max-width:1000px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,0.05);overflow:hidden;}
+.header{padding:24px;background:#1e293b;color:white;text-align:center;position:relative;}
+.header h1{font-size:24px;}
+.tab{display:flex;background:#f8fafc;border-bottom:1px solid #e2e8f0;}
+.tab-item{flex:1;padding:16px;text-align:center;cursor:pointer;font-weight:600;color:#64748b;}
+.tab-item.active{background:#fff;color:#0284c7;border-bottom:2px solid #0284c7;}
+.section{padding:24px;display:none;}
+.section.active{display:block;}
+
+/* 管理员面板 */
+.admin{background:#eff6ff;padding:20px;margin:20px;border-radius:12px;border-left:4px solid #0284c7;}
+.admin h3{color:#0369a1;margin-bottom:12px;}
+.form-group{margin-bottom:14px;}
+.form-group label{display:block;margin-bottom:6px;font-weight:600;color:#334155;}
+.form-group input,.form-group textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;}
+.form-group textarea{min-height:100px;}
+.btn{padding:10px 18px;border:none;border-radius:8px;background:#0284c7;color:white;cursor:pointer;font-weight:bold;margin-right:6px;margin-bottom:6px;}
+.btn-success{background:#059669;}
+.btn-warning{background:#d97006;}
+.btn-danger{background:#dc2626;}
+
+/* 题目 */
+.question-box{padding:20px;border:1px solid #e2e8f0;border-radius:12px;background:#fafafa;}
+.question-box h3{margin-bottom:10px;}
+.question-box .meta{color:#64748b;font-size:14px;margin-bottom:10px;}
+.question-box .status{display:inline-block;padding:4px 10px;border-radius:12px;font-size:12px;font-weight:bold;}
+.status-ing{background:#dcfce7;color:#166534;}
+.status-end{background:#fee2e2;color:#991b1b;}
+
+/* 答案提交 */
+.answer-box{margin-top:20px;padding:20px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;}
+.answer-box h3{margin-bottom:12px;}
+
+/* 评论 */
+.comment-item{padding:14px;border-bottom:1px solid #e2e8f0;}
+.comment-author{font-weight:bold;color:#0284c7;}
+.comment-time{font-size:12px;color:#64748b;}
+
+/* 排行榜 */
+.rank-table{width:100%;border-collapse:collapse;margin-top:12px;}
+.rank-table th,.rank-table td{padding:12px;text-align:center;border-bottom:1px solid #e2e8f0;}
+.rank-table th{background:#f1f5f9;color:#334155;}
+
+/* 答案列表 */
+.answer-table{width:100%;border-collapse:collapse;margin-top:12px;}
+.answer-table th,.answer-table td{padding:10px;text-align:left;border-bottom:1px solid #e2e8f0;}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>网络迷踪竞赛平台</h1>
+  </div>
+
+  <div class="tab">
+    <div class="tab-item active" data-target="home">竞赛题目</div>
+    <div class="tab-item" data-target="answer">提交答案</div>
+    <div class="tab-item" data-target="comment">评论区</div>
+    <div class="tab-item" data-target="rank">排行榜</div>
+    <div class="tab-item" data-target="adminAnswer">玩家答案</div>
+  </div>
+
+  <!-- 管理员入口 -->
+  <div style="text-align:center; margin:10px 0;">
+    <button class="btn" id="showAdminBtn">管理员登录</button>
+  </div>
+
+  <!-- 管理员面板 -->
+  <div class="admin" id="adminPanel" style="display:none;">
+    <h3>🔧 管理员后台</h3>
+    <div class="form-group">
+      <label>竞赛标题</label>
+      <input id="title" placeholder="例如：第3期·城市迷踪">
+    </div>
+    <div class="form-group">
+      <label>题目描述/图片链接/线索</label>
+      <textarea id="desc" placeholder="可粘贴图片URL"></textarea>
+    </div>
+    <div class="form-group">
+      <label>截止时间</label>
+      <input type="datetime-local" id="deadline">
+    </div>
+    <div class="form-group">
+      <label>允许玩家修改答案？</label>
+      <select id="allowEdit">
+        <option value="1">是（开放修改）</option>
+        <option value="0">否（仅提交一次）</option>
+      </select>
+    </div>
+    <button class="btn" id="publish">发布竞赛</button>
+    <button class="btn btn-warning" id="forceEnd">强制截止</button>
+    <hr style="margin:16px 0;">
+    <div class="form-group">
+      <label>上传排行榜（格式：用户名,积分|张三,90|李四,85）</label>
+      <input id="rankInput" placeholder="格式：用户名,积分|用户名,积分">
+    </div>
+    <button class="btn btn-success" id="uploadRank">上传排行榜</button>
+  </div>
+
+  <!-- 题目 -->
+  <div class="section active" id="home">
+    <div class="question-box" id="questionBox">
+      <h3>暂无题目</h3>
+      <div class="meta">等待管理员发布...</div>
+    </div>
+  </div>
+
+  <!-- 提交答案 -->
+  <div class="section" id="answer">
+    <div class="answer-box">
+      <h3>📝 提交你的答案</h3>
+      <div class="form-group">
+        <label>你的昵称</label>
+        <input id="userName" placeholder="请输入昵称">
+      </div>
+      <div class="form-group">
+        <label>你的答案（地点/坐标/线索）</label>
+        <textarea id="userAnswer" placeholder="请输入答案"></textarea>
+      </div>
+      <button class="btn" id="submitAnswer">提交答案</button>
+      <div style="margin-top:12px;font-size:14px;color:#666;" id="answerTip"></div>
+    </div>
+  </div>
+
+  <!-- 评论 -->
+  <div class="section" id="comment">
+    <h3 style="margin-bottom:16px;">💬 评论交流</h3>
+    <div class="form-group">
+      <input id="cmName" placeholder="昵称" style="margin-bottom:8px;">
+      <textarea id="cmContent" placeholder="说点什么…"></textarea>
+      <button class="btn" id="postCm" style="margin-top:8px;">发布评论</button>
+    </div>
+    <div id="commentList" style="margin-top:20px;"></div>
+  </div>
+
+  <!-- 排行榜 -->
+  <div class="section" id="rank">
+    <h3 style="text-align:center;margin-bottom:12px;">🏆 竞赛排行榜</h3>
+    <table class="rank-table">
+      <thead>
+        <tr><th>排名</th><th>昵称</th><th>积分</th></tr>
+      </thead>
+      <tbody id="rankBody"></tbody>
+    </table>
+  </div>
+
+  <!-- 玩家答案（管理员可见） -->
+  <div class="section" id="adminAnswer">
+    <h3 style="margin-bottom:12px;">📋 所有玩家答案</h3>
+    <table class="answer-table" style="width:100%;">
+      <thead>
+        <tr><th>昵称</th><th>答案</th><th>提交时间</th></tr>
+      </thead>
+      <tbody id="answerBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// 标签切换
+document.querySelectorAll('.tab-item').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.tab-item').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.target).classList.add('active');
+  }
+})
+
+// ======================
+// 管理员密码设置
+// ======================
+const ADMIN_PASSWORD = "123456"; // 你可以改成自己的密码
+let isAdmin = false;
+
+document.getElementById('showAdminBtn').onclick = () => {
+  const pwd = prompt("请输入管理员密码：");
+  if (pwd === ADMIN_PASSWORD) {
+    isAdmin = true;
+    document.getElementById('adminPanel').style.display = "block";
+    alert("管理员登录成功！");
+  } else {
+    alert("密码错误");
+  }
+};
+
+// 数据结构
+let data = JSON.parse(localStorage.getItem('mizongFinal')) || {
+  contest: { title: '暂无题目', desc: '', deadline: '', end: false, allowEdit: 1 },
+  answers: [],
+  comments: [],
+  rank: []
+};
+
+function save() {
+  localStorage.setItem('mizongFinal', JSON.stringify(data));
+}
+
+// 发布竞赛
+document.getElementById('publish').onclick = () => {
+  if (!isAdmin) return alert("无权限");
+  data.contest = {
+    title: document.getElementById('title').value || '无标题',
+    desc: document.getElementById('desc').value || '无描述',
+    deadline: document.getElementById('deadline').value,
+    end: false,
+    allowEdit: document.getElementById('allowEdit').value
+  };
+  save();
+  renderAll();
+  alert('发布成功！');
+};
+
+// 强制截止
+document.getElementById('forceEnd').onclick = () => {
+  if (!isAdmin) return;
+  data.contest.end = true;
+  save();
+  renderAll();
+  alert('已强制截止！');
+};
+
+// 渲染题目
+function renderQuestion() {
+  const c = data.contest;
+  const now = new Date();
+  const ended = c.end || (c.deadline && new Date(c.deadline) < now);
+  document.getElementById('questionBox').innerHTML = `
+    <h3>${c.title}</h3>
+    <div class="meta">截止：${c.deadline || '未设置'}</div>
+    <div class="status ${ended ? 'status-end' : 'status-ing'}">${ended ? '已截止' : '答题中'}</div>
+    <div style="margin-top:12px;white-space:pre-wrap;">${c.desc}</div>
+  `;
+}
+
+// 提交答案
+document.getElementById('submitAnswer').onclick = () => {
+  const name = document.getElementById('userName').value.trim();
+  const ans = document.getElementById('userAnswer').value.trim();
+  if (!name || !ans) { alert('请填写昵称和答案'); return; }
+  const c = data.contest;
+  const now = new Date();
+  const ended = c.end || (c.deadline && new Date(c.deadline) < now);
+  if (ended) { alert('竞赛已截止，无法提交'); return; }
+
+  const exist = data.answers.findIndex(x => x.name === name);
+  if (exist >= 0) {
+    if (c.allowEdit != '1') {
+      alert('管理员已关闭答案修改');
+      return;
+    }
+    data.answers[exist].ans = ans;
+    data.answers[exist].time = new Date().toISOString();
+  } else {
+    data.answers.push({ name, ans, time: new Date().toISOString() });
+  }
+  save();
+  alert('答案提交成功！');
+  renderAnswerTip();
+};
+
+function renderAnswerTip() {
+  const name = document.getElementById('userName').value.trim();
+  const user = data.answers.find(x => x.name === name);
+  if (user) {
+    document.getElementById('answerTip').innerText = '✅ 你已提交答案';
+  } else {
+    document.getElementById('answerTip').innerText = '';
+  }
+}
+
+// 评论
+document.getElementById('postCm').onclick = () => {
+  const n = document.getElementById('cmName').value.trim();
+  const c = document.getElementById('cmContent').value.trim();
+  if (!n || !c) { alert('请填写'); return; }
+  data.comments.push({ name: n, content: c, time: new Date().toISOString() });
+  save();
+  renderComment();
+  document.getElementById('cmContent').value = '';
+};
+
+function renderComment() {
+  const list = document.getElementById('commentList');
+  list.innerHTML = data.comments.map(c => `
+    <div class="comment-item">
+      <div class="comment-author">${c.name}</div>
+      <div class="comment-time">${new Date(c.time).toLocaleString()}</div>
+      <div style="margin-top:6px;">${c.content}</div>
+    </div>
+  `).join('');
+}
+
+// 排行榜
+document.getElementById('uploadRank').onclick = () => {
+  if (!isAdmin) return;
+  const val = document.getElementById('rankInput').value.trim();
+  if (!val) { alert('请输入'); return; }
+  const list = val.split('|').map(item => {
+    const [n, s] = item.split(',');
+    return { name: n?.trim(), score: parseInt(s?.trim()) || 0 };
+  }).filter(x => x.name && !isNaN(x.score));
+  data.rank = list.sort((a, b) => b.score - a.score);
+  save();
+  renderRank();
+  alert('上传成功');
+};
+
+function renderRank() {
+  const b = document.getElementById('rankBody');
+  b.innerHTML = data.rank.map((item, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td>${item.name}</td>
+      <td><strong>${item.score}</strong></td>
+    </tr>
+  `).join('') || '<tr><td colspan="3">暂无数据</td></tr>';
+}
+
+// 显示所有玩家答案
+function renderPlayerAnswers() {
+  const b = document.getElementById('answerBody');
+  if (!isAdmin) {
+    b.innerHTML = '<tr><td colspan="3">请先管理员登录</td></tr>';
+    return;
+  }
+  b.innerHTML = data.answers.map(a => `
+    <tr>
+      <td>${a.name}</td>
+      <td>${a.ans}</td>
+      <td>${new Date(a.time).toLocaleString()}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="3">暂无答案</td></tr>';
+}
+
+function renderAll() {
+  renderQuestion();
+  renderComment();
+  renderRank();
+  renderAnswerTip();
+  renderPlayerAnswers();
+}
+
+window.onload = renderAll;
+</script>
+</body>
+</html>
